@@ -17,6 +17,7 @@ def test_default_market_data_settings():
     assert experiment.start_date == "2024-01-01"
     assert experiment.end_date_exclusive == "2026-01-01"
     assert experiment.valuation_date == "2025-12-31"
+
     assert experiment.interval == "1d"
     assert experiment.trading_days_per_year == 252
     assert experiment.rate_series == "DGS3MO"
@@ -36,6 +37,7 @@ def test_default_simulation_settings():
     assert experiment.n_paths == 1_000_000
     assert experiment.seed == 42
     assert experiment.confidence_level == 0.95
+
     assert experiment.convergence_paths == (100, 1_000, 10_000, 100_000, 1_000_000)
     assert experiment.n_repetitions == 500
 
@@ -45,10 +47,12 @@ def test_default_simulation_settings():
     [
         ("ticker", "   "),
         ("rate_series", ""),
+
         ("start_date", "2024-02-31"),
         ("start_date", "20240101"),
         ("end_date_exclusive", "01/01/2026"),
         ("valuation_date", "2025-02-29"),
+
         ("interval", "1wk"),
         ("trading_days_per_year", 0),
         ("trading_days_per_year", -1),
@@ -80,9 +84,11 @@ def test_rejects_invalid_date_window(overrides):
         ("strike_ratio", 0.0),
         ("strike_ratio", -0.5),
         ("strike_ratio", float("nan")),
+
         ("maturity_years", 0.0),
         ("maturity_years", -0.25),
         ("maturity_years", float("inf")),
+
         ("dividend_yield", -0.01),
         ("dividend_yield", float("nan")),
     ],
@@ -98,10 +104,12 @@ def test_rejects_invalid_option_settings(field, value):
         ("n_paths", 0),
         ("n_paths", 1),
         ("seed", -1),
+
         ("confidence_level", 0.0),
         ("confidence_level", 1.0),
         ("confidence_level", 95),
         ("confidence_level", float("nan")),
+
         ("convergence_paths", ()),
         ("convergence_paths", (100,)),
         ("convergence_paths", (100, 100)),
@@ -120,6 +128,7 @@ def test_rejects_invalid_simulation_settings(field, value):
         ("ticker", None),
         ("rate_series", 3),
         ("trading_days_per_year", 252.5),
+
         ("n_paths", 10.5),
         ("seed", True),
         ("seed", 1.5),
