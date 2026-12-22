@@ -2,7 +2,7 @@
 
 เป้าหมายคือเปรียบเทียบราคา European call จาก Monte Carlo กับ Black–Scholes โดยใช้พารามิเตอร์ชุดเดียวกัน
 
-ตอนนี้กำหนดค่าการทดลองและดึงข้อมูลได้แล้ว ข้อมูลอยู่ในหน่วยความจำ ยังไม่มีการบันทึก CSV หรือคำนวณราคา Option
+ตอนนี้กำหนดค่าการทดลอง ดึงข้อมูล และบันทึก Snapshot เพื่ออ่านซ้ำแบบออฟไลน์ได้แล้ว ยังไม่ได้คำนวณราคา Option
 
 ## ตั้งค่าโปรเจกต์
 
@@ -42,13 +42,47 @@ python -m venv .venv
 
 ทั้งสองฟังก์ชันคืน Pandas DataFrame และกำหนด timeout สำหรับคำขอไว้ 30 วินาที หากไม่มีแถวในช่วงที่ขอจะเกิด `ValueError` ส่วนข้อผิดพลาดเครือข่ายที่ตรวจจับได้จะเกิด `RuntimeError` พร้อมสาเหตุเดิม
 
+## บันทึก Snapshot และโหลดกลับ
+
+รันตัวอย่าง Python จากโฟลเดอร์โปรเจกต์เมื่อจะดึงข้อมูลใหม่ โปรแกรมสร้างโฟลเดอร์จากเวลา UTC และไม่เขียนทับ Snapshot เดิม
+
+```python
+from datetime import datetime, timezone
+from pathlib import Path
+from src.config import ExperimentConfig
+from src.data_fetch import fetch_stock_history, fetch_risk_free_rate
+from src.data_io import save_snapshot
+
+config = ExperimentConfig()
+prices = fetch_stock_history(config)
+rates = fetch_risk_free_rate(config)
+retrieved = datetime.now(timezone.utc)
+folder = Path("data/raw") / retrieved.strftime("%Y%m%dT%H%M%S%fZ")
+save_snapshot(prices, rates, config, folder, retrieved_at=retrieved)
+print(folder)
+```
+
+การทดลองซ้ำให้ใส่ชื่อโฟลเดอร์เดิมแทน `<snapshot_id>` แล้วรันเฉพาะส่วนนี้โดยไม่ต้องเชื่อมต่ออินเทอร์เน็ต
+
+```python
+from pathlib import Path
+from src.data_io import load_snapshot
+
+prices, rates, metadata = load_snapshot(Path("data/raw/<snapshot_id>"))
+print(metadata["retrieved_at_utc"], len(prices), len(rates))
+```
+
+แต่ละ Snapshot มี CSV สองไฟล์และ `metadata.json` เก็บวันที่ตามตลาดท้องถิ่นโดยตัดเวลาออก เก็บอัตราผลตอบแทนในหน่วยเปอร์เซ็นต์ต่อปี และคงค่าว่างไว้ การโหลดจะตรวจ SHA-256 จำนวนแถว ชื่อคอลัมน์ และช่วงวันที่เทียบกับ Metadata ก่อนคืนข้อมูล การตรวจนี้อาศัยสำเนา Metadata ที่เชื่อถือได้
+
+Git ข้าม `data/raw/` ตาม .gitignore หากต้องการทำซ้ำบนเครื่องอื่นด้วยข้อมูลชุดเดิม ให้คัดลอกโฟลเดอร์ Snapshot ทั้งชุดไปด้วย การดาวน์โหลดใหม่อาจได้ข้อมูลที่ผู้ให้บริการแก้ไขย้อนหลัง
+
 ## หน้าที่ของไฟล์
 
 | ไฟล์ | หน้าที่ |
 | --- | --- |
 | `src/config.py` | กำหนดและตรวจสอบค่าการทดลอง |
 | `src/data_fetch.py` | ติดต่อแหล่งข้อมูลภายนอก |
-| `src/data_io.py` | วางแผนไว้สำหรับอ่านและเขียนข้อมูลที่เก็บไว้ในเครื่อง |
+| `src/data_io.py` | บันทึก CSV และ Metadata ตรวจความสมบูรณ์ และโหลด Snapshot จากเครื่อง |
 | `src/data_validation.py` | วางแผนไว้สำหรับตรวจรูปแบบและคุณภาพของข้อมูล |
 | `src/artifacts.py` | วางแผนไว้สำหรับเก็บผลลัพธ์กับรายละเอียดการรันแต่ละครั้ง |
 
