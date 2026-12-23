@@ -2,7 +2,7 @@
 
 เป้าหมายคือเปรียบเทียบราคา European call จาก Monte Carlo กับ Black–Scholes โดยใช้พารามิเตอร์ชุดเดียวกัน
 
-ตอนนี้กำหนดค่าการทดลอง ดึงข้อมูล บันทึก Snapshot เพื่ออ่านซ้ำแบบออฟไลน์ ตรวจคุณภาพข้อมูล และคำนวณค่าตั้งต้นสำหรับตั้งราคาได้แล้ว ยังไม่ได้คำนวณราคา Option
+ตอนนี้กำหนดค่าการทดลอง ดึงข้อมูล บันทึก Snapshot เพื่ออ่านซ้ำแบบออฟไลน์ ตรวจคุณภาพข้อมูล คำนวณค่าตั้งต้น และหาราคา call ด้วยสูตร Black–Scholes ได้แล้ว ยังไม่ได้ทำ Monte Carlo
 
 ## ตั้งค่าโปรเจกต์
 
@@ -111,6 +111,25 @@ print(inputs)
 
 ถ้าวันซื้อขายขาดหรือเกิน ฟังก์ชันจะหยุดด้วย `ValueError` และบอกวันที่ โดยไม่เติมราคาเอง
 
+## ราคา call จาก Black–Scholes
+
+`black_scholes_call` หาราคา European call เพื่อใช้เป็นค่าอ้างอิงของ Monte Carlo
+
+```python
+from src.black_scholes import black_scholes_call
+
+price = black_scholes_call(
+    spot=inputs.spot,
+    strike=inputs.strike,
+    rate=inputs.rate,
+    volatility=inputs.volatility,
+    maturity_years=inputs.maturity_years,
+    dividend_yield=inputs.dividend_yield,
+)
+```
+
+`rate`, `volatility` และ `dividend_yield` เป็นทศนิยมต่อปี ค่าว่างหรือค่าอนันต์ และ `spot`, `strike`, `volatility` หรือ `maturity_years` ที่ไม่เป็นบวก ทำให้เกิด `ValueError`
+
 ## หน้าที่ของไฟล์
 
 | ไฟล์ | หน้าที่ |
@@ -120,6 +139,7 @@ print(inputs)
 | `src/data_io.py` | บันทึก CSV และ Metadata ตรวจความสมบูรณ์ และโหลด Snapshot จากเครื่อง |
 | `src/data_validation.py` | ตรวจรูปแบบและคุณภาพของข้อมูล กันข้อมูลหลังวันประเมินมูลค่า และสรุปเป็นรายงาน |
 | `src/features.py` | คำนวณ log return, σ รายปี และค่าตั้งต้นสำหรับตั้งราคา |
+| `src/black_scholes.py` | หาราคา European call ด้วยสูตร Black–Scholes |
 | `src/artifacts.py` | วางแผนไว้สำหรับเก็บผลลัพธ์กับรายละเอียดการรันแต่ละครั้ง |
 
 ## วิธีทำงาน
