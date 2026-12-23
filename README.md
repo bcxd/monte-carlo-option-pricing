@@ -44,23 +44,13 @@ python -m venv .venv
 
 ## บันทึก Snapshot และโหลดกลับ
 
-รันตัวอย่าง Python จากโฟลเดอร์โปรเจกต์เมื่อจะดึงข้อมูลใหม่ โปรแกรมสร้างโฟลเดอร์จากเวลา UTC และไม่เขียนทับ Snapshot เดิม
+คำสั่งนี้ดึงข้อมูลใหม่ บันทึกข้อมูลดิบ แล้วโหลดกลับมาตรวจคุณภาพทันที
 
-```python
-from datetime import datetime, timezone
-from pathlib import Path
-from src.config import ExperimentConfig
-from src.data_fetch import fetch_stock_history, fetch_risk_free_rate
-from src.data_io import save_snapshot
-
-config = ExperimentConfig()
-prices = fetch_stock_history(config)
-rates = fetch_risk_free_rate(config)
-retrieved = datetime.now(timezone.utc)
-folder = Path("data/raw") / retrieved.strftime("%Y%m%dT%H%M%S%fZ")
-save_snapshot(prices, rates, config, folder, retrieved_at=retrieved)
-print(folder)
+```powershell
+.\.venv\Scripts\python.exe -m src.fetch_snapshot
 ```
+
+โปรแกรมสร้างโฟลเดอร์ใน `data/raw/` จากเวลา UTC และไม่เขียนทับ Snapshot เดิม ถ้าข้อมูลใช้ได้จะแสดง `Ready to use` ถ้าไม่ผ่านจะแสดง `Do not use` พร้อมเหตุผล และเก็บไฟล์ดิบไว้ให้ตรวจย้อนหลัง
 
 การทดลองซ้ำให้ใส่ชื่อโฟลเดอร์เดิมแทน `<snapshot_id>` แล้วรันเฉพาะส่วนนี้โดยไม่ต้องเชื่อมต่ออินเทอร์เน็ต
 
@@ -192,6 +182,7 @@ estimate = monte_carlo_call(
 | `src/config.py` | กำหนดและตรวจสอบค่าการทดลอง |
 | `src/data_fetch.py` | ติดต่อแหล่งข้อมูลภายนอก |
 | `src/data_io.py` | บันทึก CSV และ Metadata ตรวจความสมบูรณ์ และโหลด Snapshot จากเครื่อง |
+| `src/fetch_snapshot.py` | ดึง บันทึก และตรวจข้อมูลในคำสั่งเดียว |
 | `src/data_validation.py` | ตรวจรูปแบบและคุณภาพของข้อมูล กันข้อมูลหลังวันประเมินมูลค่า และสรุปเป็นรายงาน |
 | `src/features.py` | คำนวณ log return, σ รายปี และค่าตั้งต้นสำหรับตั้งราคา |
 | `src/black_scholes.py` | หาราคา European call ด้วยสูตร Black–Scholes |
