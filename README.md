@@ -166,6 +166,7 @@ estimate = monte_carlo_call(
 | `src/features.py` | คำนวณ log return, σ รายปี และค่าตั้งต้นสำหรับตั้งราคา |
 | `src/black_scholes.py` | หาราคา European call ด้วยสูตร Black–Scholes |
 | `src/monte_carlo.py` | ประมาณราคา European call พร้อม standard error และช่วงความเชื่อมั่น |
+| `src/convergence.py` | ประมาณราคาซ้ำหลายรอบในแต่ละจำนวน path แล้วสรุป |
 | `src/artifacts.py` | วางแผนไว้สำหรับเก็บผลลัพธ์กับรายละเอียดการรันแต่ละครั้ง |
 
 ## วิธีทำงาน
