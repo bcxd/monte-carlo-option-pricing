@@ -2,7 +2,7 @@
 
 เป้าหมายคือเปรียบเทียบราคา European call จาก Monte Carlo กับ Black–Scholes โดยใช้พารามิเตอร์ชุดเดียวกัน
 
-ตอนนี้กำหนดค่าการทดลอง ดึงข้อมูล บันทึก Snapshot เพื่ออ่านซ้ำแบบออฟไลน์ ตรวจคุณภาพข้อมูล คำนวณค่าตั้งต้น และหาราคา call ด้วยสูตร Black–Scholes กับ Monte Carlo ได้แล้ว ยังไม่ได้ทำ convergence study
+ตอนนี้กำหนดค่าการทดลอง ดึงข้อมูล บันทึก Snapshot เพื่ออ่านซ้ำแบบออฟไลน์ ตรวจคุณภาพข้อมูล คำนวณค่าตั้งต้น และหาราคา call ด้วยสูตร Black–Scholes กับ Monte Carlo ทำ convergence study ทดสอบ hypothesis และบันทึกผลแต่ละรันได้แล้ว
 
 ## ตั้งค่าโปรเจกต์
 
@@ -155,7 +155,27 @@ estimate = monte_carlo_call(
 
 ผลลัพธ์มี `price`, `standard_error`, `ci_low` และ `ci_high` ผู้เรียกเป็นคนสร้างตัวสุ่ม จึงได้ผลเดิมเมื่อใช้ seed เดิม
 
-## Hypothesis
+## รันการทดลองทั้งหมด
+
+คำสั่งนี้ใช้ Snapshot ในเครื่องและไม่ติดต่ออินเทอร์เน็ต
+
+```powershell
+.\.venv\Scripts\python.exe -m src.run_experiment data/raw/<snapshot_id>
+```
+
+ผลอยู่ใน `results/runs/<เวลา UTC>_<commit>/` โดยไม่เขียนทับรันเดิม
+
+| ไฟล์ | เนื้อหา |
+| --- | --- |
+| `metadata.json` | config, seed, commit, เวอร์ชันแพ็กเกจ, SHA-256 ของข้อมูล, ค่าตั้งต้น และราคาหลัก |
+| `convergence_runs.csv` | ราคาและช่วงความเชื่อมั่นของทุกรอบ |
+| `convergence_summary.csv` | bias, SD, SE เฉลี่ย และ coverage ของแต่ละจำนวน path |
+| `hypothesis_tests.csv` | ผลทดสอบทุกข้อ |
+| `convergence.png` | กราฟสำหรับรายงาน |
+
+ถ้า `dirty` ใน `metadata.json` เป็น `true` แปลว่ามีโค้ดที่ยังไม่ได้ commit ตอนรัน จึงอ้างอิงจาก commit อย่างเดียวไม่ได้
+
+### Hypothesis
 
 ใช้ระดับนัยสำคัญ 5% และปรับ p-value ของ H1 กับ H2 แยกกันด้วยวิธี Holm เพราะแต่ละข้อทดสอบกับ path หลายขนาด
 
@@ -180,6 +200,7 @@ estimate = monte_carlo_call(
 | `src/statistical_tests.py` | ทดสอบ hypothesis ทั้งสามข้อและปรับ p-value ด้วยวิธี Holm |
 | `src/plots.py` | วาดกราฟ convergence |
 | `src/artifacts.py` | บันทึกผลแต่ละรันในโฟลเดอร์ใหม่พร้อมข้อมูลสำหรับทำซ้ำ |
+| `src/run_experiment.py` | รันการทดลองทั้งหมดจาก Snapshot |
 
 ## วิธีทำงาน
 
