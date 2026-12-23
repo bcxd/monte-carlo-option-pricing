@@ -155,6 +155,16 @@ estimate = monte_carlo_call(
 
 ผลลัพธ์มี `price`, `standard_error`, `ci_low` และ `ci_high` ผู้เรียกเป็นคนสร้างตัวสุ่ม จึงได้ผลเดิมเมื่อใช้ seed เดิม
 
+## Hypothesis
+
+ใช้ระดับนัยสำคัญ 5% และปรับ p-value ของ H1 กับ H2 แยกกันด้วยวิธี Holm เพราะแต่ละข้อทดสอบกับ path หลายขนาด
+
+- **H1 (หลัก)** ค่าเฉลี่ยของราคา Monte Carlo เท่ากับราคา Black–Scholes ใช้ z-test กับราคาที่ทำซ้ำ
+- **H2** ช่วงความเชื่อมั่น 95% ครอบราคา Black–Scholes 95% ของรอบ ใช้ exact binomial test
+- **H3** SD ของราคาลดตามรากที่สองของจำนวน path ความชันบนสเกล log-log จึงเป็น -0.5 ดูว่าช่วงความเชื่อมั่นของความชันครอบ -0.5 หรือไม่
+
+การไม่ปฏิเสธสมมติฐานไม่ได้พิสูจน์ว่าสองวิธีเท่ากัน ให้ดูความกว้างของช่วงความเชื่อมั่นประกอบ
+
 ## หน้าที่ของไฟล์
 
 | ไฟล์ | หน้าที่ |
@@ -167,6 +177,7 @@ estimate = monte_carlo_call(
 | `src/black_scholes.py` | หาราคา European call ด้วยสูตร Black–Scholes |
 | `src/monte_carlo.py` | ประมาณราคา European call พร้อม standard error และช่วงความเชื่อมั่น |
 | `src/convergence.py` | ประมาณราคาซ้ำหลายรอบในแต่ละจำนวน path แล้วสรุป |
+| `src/statistical_tests.py` | ทดสอบ hypothesis ทั้งสามข้อและปรับ p-value ด้วยวิธี Holm |
 | `src/artifacts.py` | วางแผนไว้สำหรับเก็บผลลัพธ์กับรายละเอียดการรันแต่ละครั้ง |
 
 ## วิธีทำงาน
