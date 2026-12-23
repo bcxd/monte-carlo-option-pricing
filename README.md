@@ -2,7 +2,7 @@
 
 เป้าหมายคือเปรียบเทียบราคา European call จาก Monte Carlo กับ Black–Scholes โดยใช้พารามิเตอร์ชุดเดียวกัน
 
-ตอนนี้กำหนดค่าการทดลอง ดึงข้อมูล บันทึก Snapshot เพื่ออ่านซ้ำแบบออฟไลน์ และตรวจคุณภาพข้อมูลได้แล้ว ยังไม่ได้คำนวณราคา Option
+ตอนนี้กำหนดค่าการทดลอง ดึงข้อมูล บันทึก Snapshot เพื่ออ่านซ้ำแบบออฟไลน์ ตรวจคุณภาพข้อมูล และคำนวณค่าตั้งต้นสำหรับตั้งราคาได้แล้ว ยังไม่ได้คำนวณราคา Option
 
 ## ตั้งค่าโปรเจกต์
 
@@ -92,6 +92,25 @@ print(report["passed"], report["stock"]["latest"], report["rates"]["latest"])
 
 ฟังก์ชันนี้ไม่ได้ตัดตารางเดิม ขั้นคำนวณถัดไปต้องเรียก `select_as_of(prices, config.valuation_date)` ก่อนใช้ราคา
 
+## คำนวณค่าตั้งต้นสำหรับตั้งราคา
+
+`build_pricing_inputs` ตรวจข้อมูลแล้วคำนวณค่าที่ Black–Scholes และ Monte Carlo ใช้ร่วมกัน
+
+```python
+from src.config import ExperimentConfig
+from src.features import build_pricing_inputs
+
+inputs = build_pricing_inputs(prices, rates, ExperimentConfig())
+print(inputs)
+```
+
+- `spot` คือ `Close` ล่าสุด ณ วันประเมิน และ `strike` คือ `spot × strike_ratio`
+- `volatility` คือส่วนเบี่ยงเบนมาตรฐาน (หารด้วย n-1) ของ log return จาก `Adj Close` ตั้งแต่ `start_date` ถึงวันประเมิน คูณด้วย `sqrt(252)` ตาม `trading_days_per_year`
+- `rate` แปลง DGS3MO จากเปอร์เซ็นต์ที่ทบต้นปีละสองครั้งเป็นอัตราทบต้นต่อเนื่องด้วย `2 × ln(1 + y/2)`
+- `spot_date`, `rate_date` และ `return_count` บอกที่มาของตัวเลขสำหรับอ้างอิงในรายงาน
+
+ถ้าวันซื้อขายขาดหรือเกิน ฟังก์ชันจะหยุดด้วย `ValueError` และบอกวันที่ โดยไม่เติมราคาเอง
+
 ## หน้าที่ของไฟล์
 
 | ไฟล์ | หน้าที่ |
@@ -100,6 +119,7 @@ print(report["passed"], report["stock"]["latest"], report["rates"]["latest"])
 | `src/data_fetch.py` | ติดต่อแหล่งข้อมูลภายนอก |
 | `src/data_io.py` | บันทึก CSV และ Metadata ตรวจความสมบูรณ์ และโหลด Snapshot จากเครื่อง |
 | `src/data_validation.py` | ตรวจรูปแบบและคุณภาพของข้อมูล กันข้อมูลหลังวันประเมินมูลค่า และสรุปเป็นรายงาน |
+| `src/features.py` | คำนวณ log return, σ รายปี และค่าตั้งต้นสำหรับตั้งราคา |
 | `src/artifacts.py` | วางแผนไว้สำหรับเก็บผลลัพธ์กับรายละเอียดการรันแต่ละครั้ง |
 
 ## วิธีทำงาน
