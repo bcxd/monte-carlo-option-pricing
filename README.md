@@ -2,7 +2,7 @@
 
 เป้าหมายคือเปรียบเทียบราคา European call จาก Monte Carlo กับ Black–Scholes โดยใช้พารามิเตอร์ชุดเดียวกัน
 
-ตอนนี้กำหนดค่าการทดลอง ดึงข้อมูล และบันทึก Snapshot เพื่ออ่านซ้ำแบบออฟไลน์ได้แล้ว ยังไม่ได้คำนวณราคา Option
+ตอนนี้กำหนดค่าการทดลอง ดึงข้อมูล บันทึก Snapshot เพื่ออ่านซ้ำแบบออฟไลน์ และตรวจคุณภาพข้อมูลได้แล้ว ยังไม่ได้คำนวณราคา Option
 
 ## ตั้งค่าโปรเจกต์
 
@@ -76,6 +76,22 @@ print(metadata["retrieved_at_utc"], len(prices), len(rates))
 
 Git ข้าม `data/raw/` ตาม .gitignore หากต้องการทำซ้ำบนเครื่องอื่นด้วยข้อมูลชุดเดิม ให้คัดลอกโฟลเดอร์ Snapshot ทั้งชุดไปด้วย การดาวน์โหลดใหม่อาจได้ข้อมูลที่ผู้ให้บริการแก้ไขย้อนหลัง
 
+## ตรวจคุณภาพข้อมูล
+
+หลังโหลด Snapshot แล้ว ส่งข้อมูลให้ `build_validation_report` โดยใช้ config เดียวกับการทดลอง
+
+```python
+from src.config import ExperimentConfig
+from src.data_validation import build_validation_report
+
+report = build_validation_report(prices, rates, ExperimentConfig())
+print(report["passed"], report["stock"]["latest"], report["rates"]["latest"])
+```
+
+รายงานใช้เฉพาะแถวที่ลงวันที่ไม่เกิน `valuation_date` หากวันนั้นไม่มีอัตราผลตอบแทน จะใช้ค่าล่าสุดก่อนหน้าและบอกว่ามาจากวันไหน ค่าที่ผิด เช่น ราคาติดลบ ทำให้เกิด `ValueError` ส่วนวันซื้อขายที่ขาดหรือเกินจะแสดงในรายงานและทำให้ `passed` เป็น `False`
+
+ฟังก์ชันนี้ไม่ได้ตัดตารางเดิม ขั้นคำนวณถัดไปต้องเรียก `select_as_of(prices, config.valuation_date)` ก่อนใช้ราคา
+
 ## หน้าที่ของไฟล์
 
 | ไฟล์ | หน้าที่ |
@@ -83,7 +99,7 @@ Git ข้าม `data/raw/` ตาม .gitignore หากต้องการ
 | `src/config.py` | กำหนดและตรวจสอบค่าการทดลอง |
 | `src/data_fetch.py` | ติดต่อแหล่งข้อมูลภายนอก |
 | `src/data_io.py` | บันทึก CSV และ Metadata ตรวจความสมบูรณ์ และโหลด Snapshot จากเครื่อง |
-| `src/data_validation.py` | วางแผนไว้สำหรับตรวจรูปแบบและคุณภาพของข้อมูล |
+| `src/data_validation.py` | ตรวจรูปแบบและคุณภาพของข้อมูล กันข้อมูลหลังวันประเมินมูลค่า และสรุปเป็นรายงาน |
 | `src/artifacts.py` | วางแผนไว้สำหรับเก็บผลลัพธ์กับรายละเอียดการรันแต่ละครั้ง |
 
 ## วิธีทำงาน
