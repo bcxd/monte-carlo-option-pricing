@@ -179,7 +179,7 @@ estimate = monte_carlo_call(
 | `src/convergence.py` | ประมาณราคาซ้ำหลายรอบในแต่ละจำนวน path แล้วสรุป |
 | `src/statistical_tests.py` | ทดสอบ hypothesis ทั้งสามข้อและปรับ p-value ด้วยวิธี Holm |
 | `src/plots.py` | วาดกราฟ convergence |
-| `src/artifacts.py` | วางแผนไว้สำหรับเก็บผลลัพธ์กับรายละเอียดการรันแต่ละครั้ง |
+| `src/artifacts.py` | บันทึกผลแต่ละรันในโฟลเดอร์ใหม่พร้อมข้อมูลสำหรับทำซ้ำ |
 
 ## วิธีทำงาน
 
