@@ -2,7 +2,7 @@
 
 เป้าหมายคือเปรียบเทียบราคา European call จาก Monte Carlo กับ Black–Scholes โดยใช้พารามิเตอร์ชุดเดียวกัน
 
-ตอนนี้กำหนดค่าการทดลอง ดึงข้อมูล บันทึก Snapshot เพื่ออ่านซ้ำแบบออฟไลน์ ตรวจคุณภาพข้อมูล คำนวณค่าตั้งต้น และหาราคา call ด้วยสูตร Black–Scholes ได้แล้ว ยังไม่ได้ทำ Monte Carlo
+ตอนนี้กำหนดค่าการทดลอง ดึงข้อมูล บันทึก Snapshot เพื่ออ่านซ้ำแบบออฟไลน์ ตรวจคุณภาพข้อมูล คำนวณค่าตั้งต้น และหาราคา call ด้วยสูตร Black–Scholes กับ Monte Carlo ได้แล้ว ยังไม่ได้ทำ convergence study
 
 ## ตั้งค่าโปรเจกต์
 
@@ -130,6 +130,31 @@ price = black_scholes_call(
 
 `rate`, `volatility` และ `dividend_yield` เป็นทศนิยมต่อปี ค่าว่างหรือค่าอนันต์ และ `spot`, `strike`, `volatility` หรือ `maturity_years` ที่ไม่เป็นบวก ทำให้เกิด `ValueError`
 
+## ราคา call จาก Monte Carlo
+
+`monte_carlo_call` สุ่มราคาหุ้นวันหมดอายุภายใต้ risk-neutral measure แล้วเฉลี่ย payoff ที่คิดลดแล้ว
+
+```python
+import numpy as np
+
+from src.monte_carlo import monte_carlo_call
+
+config = ExperimentConfig()
+estimate = monte_carlo_call(
+    spot=inputs.spot,
+    strike=inputs.strike,
+    rate=inputs.rate,
+    volatility=inputs.volatility,
+    maturity_years=inputs.maturity_years,
+    dividend_yield=inputs.dividend_yield,
+    n_paths=config.n_paths,
+    confidence_level=config.confidence_level,
+    rng=np.random.default_rng(config.seed),
+)
+```
+
+ผลลัพธ์มี `price`, `standard_error`, `ci_low` และ `ci_high` ผู้เรียกเป็นคนสร้างตัวสุ่ม จึงได้ผลเดิมเมื่อใช้ seed เดิม
+
 ## หน้าที่ของไฟล์
 
 | ไฟล์ | หน้าที่ |
@@ -140,6 +165,7 @@ price = black_scholes_call(
 | `src/data_validation.py` | ตรวจรูปแบบและคุณภาพของข้อมูล กันข้อมูลหลังวันประเมินมูลค่า และสรุปเป็นรายงาน |
 | `src/features.py` | คำนวณ log return, σ รายปี และค่าตั้งต้นสำหรับตั้งราคา |
 | `src/black_scholes.py` | หาราคา European call ด้วยสูตร Black–Scholes |
+| `src/monte_carlo.py` | ประมาณราคา European call พร้อม standard error และช่วงความเชื่อมั่น |
 | `src/artifacts.py` | วางแผนไว้สำหรับเก็บผลลัพธ์กับรายละเอียดการรันแต่ละครั้ง |
 
 ## วิธีทำงาน
