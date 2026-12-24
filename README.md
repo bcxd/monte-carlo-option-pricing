@@ -1,204 +1,77 @@
-# Monte Carlo option pricing
+# ตั้งราคา European call ของ BRK-B ด้วย Monte Carlo
 
-เป้าหมายคือเปรียบเทียบราคา European call จาก Monte Carlo กับ Black–Scholes โดยใช้พารามิเตอร์ชุดเดียวกัน
+โปรเจกต์นี้ใช้ Monte Carlo ตั้งราคา European call อายุ 3 เดือนของหุ้น BRK-B แล้วเทียบกับสูตร Black–Scholes โดยใช้พารามิเตอร์ชุดเดียวกัน จากนั้นดูว่าราคาแม่นขึ้นอย่างไรเมื่อเพิ่มจำนวนเส้นทาง
 
-ตอนนี้กำหนดค่าการทดลอง ดึงข้อมูล บันทึก Snapshot เพื่ออ่านซ้ำแบบออฟไลน์ ตรวจคุณภาพข้อมูล คำนวณค่าตั้งต้น และหาราคา call ด้วยสูตร Black–Scholes กับ Monte Carlo ทำ convergence study ทดสอบ hypothesis และบันทึกผลแต่ละรันได้แล้ว
+## ผลลัพธ์
 
-## ตั้งค่าโปรเจกต์
+ประเมินราคา ณ 31 ธันวาคม 2025 โดยใช้ S₀ = K = 502.65 USD, σ = 16.749%, r = 3.637%, T = 0.25 ปี
 
-ใช้ Python 3.12.16 ตาม `.python-version` และเปิด PowerShell ที่โฟลเดอร์โปรเจกต์
-สำหรับเครื่องที่มี Python 3.12 และ pip ให้สร้าง environment ใหม่ครั้งแรกด้วยคำสั่งนี้
+| วิธี | ราคา (USD) |
+| --- | --- |
+| Black–Scholes | 19.0856 |
+| Monte Carlo 1,000,000 เส้นทาง | 19.0898 (ช่วงความเชื่อมั่น 95%: 19.0362–19.1434) |
+
+ผลต่าง 0.0041 USD อยู่ในระดับความคลาดเคลื่อนจากการสุ่ม และความคลาดเคลื่อนลดลงตามอัตรา 1/√N ตามทฤษฎี กราฟอยู่ในรายงาน PDF
+
+S₀ คือราคาปิดของวันนั้นจาก Yahoo Finance, σ มาจาก log return รายวันปี 2024–2025 และ r มาจากพันธบัตรสหรัฐ 3 เดือน (FRED: DGS3MO) ดึงข้อมูลเมื่อ 23 ธันวาคม 2026 เวลา 00:30 น. (เวลาไทย)
+
+## วิธีรัน
+
+ใช้ Python 3.12 เปิด PowerShell ที่โฟลเดอร์โปรเจกต์ แล้วติดตั้งไลบรารี
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 ```
 
-หากใช้ uv และมี .venv อยู่แล้ว ให้ใช้ `uv pip install -r requirements-dev.txt` แทน
+รันการทดลองจากข้อมูลที่แนบมาใน repo ใช้เวลาประมาณ 23 วินาที ผลลัพธ์อยู่ใน `results/runs/`
 
-- `requirements.txt` ระบุไลบรารีหลักและเวอร์ชันโดยตรง
-- `requirements-dev.txt` อ่านรายการหลักแล้วเพิ่ม pytest สำหรับการทดสอบ
+```powershell
+.\.venv\Scripts\python.exe -m src.run_experiment data/raw/20261222T173021269147Z
+```
 
-## วิธีทดสอบ
-
-เทสต์ปกติใช้ข้อมูลจำลอง จึงรันได้โดยไม่ต้องเชื่อมต่ออินเทอร์เน็ตหลังติดตั้งแพ็กเกจแล้ว
+รันเทสต์ (ไม่ต้องต่ออินเทอร์เน็ต)
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-หากต้องการตรวจการเชื่อมต่อกับ Yahoo Finance และ FRED จริง ให้รันอีกชุดแยกกัน
+ถ้าต้องการดึงข้อมูลชุดใหม่ ให้รัน `.\.venv\Scripts\python.exe -m src.fetch_snapshot` แล้วใช้ชื่อโฟลเดอร์ที่โปรแกรมแสดงแทนชื่อด้านบน ข้อมูลใหม่อาจต่างจากชุดเดิม เพราะผู้ให้บริการแก้ข้อมูลย้อนหลังได้
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -m integration -vs
-```
+**Seed:** 42
 
-## การดึงข้อมูล
+**เวอร์ชันที่ใช้:** Python 3.12.16, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, matplotlib 3.11.2, yfinance 1.9.0, exchange-calendars 4.13.4, pytest 9.1.1
 
-ส่ง `ExperimentConfig()` ให้ทั้งสองฟังก์ชันเพื่อใช้ช่วงวันเดียวกัน ค่าเริ่มต้นเริ่ม 1 ม.ค. 2024 และสิ้นสุดก่อน 1 ม.ค. 2026
+## แต่ละไฟล์ทำอะไร
 
-- `fetch_stock_history(config)` ดึง BRK-B จาก Yahoo Finance ผ่าน yfinance เก็บ Close และ Adj Close แยกกัน รวมข้อมูลปันผลและการแตกหุ้น ควรดึงทีละงานเพราะฟังก์ชันเปลี่ยนการตั้งค่าร่วมของ yfinance ชั่วคราวและคืนค่าเดิมเมื่อจบ
-- `fetch_risk_free_rate(config)` อ่าน [DGS3MO จาก FRED](https://fred.stlouisfed.org/series/DGS3MO) ในหน่วยเปอร์เซ็นต์ต่อปี เก็บแถวที่ไม่มีค่าอัตราผลตอบแทนไว้ ยังไม่ได้แปลงเป็นอัตราทบต้นต่อเนื่อง
-
-ทั้งสองฟังก์ชันคืน Pandas DataFrame และกำหนด timeout สำหรับคำขอไว้ 30 วินาที หากไม่มีแถวในช่วงที่ขอจะเกิด `ValueError` ส่วนข้อผิดพลาดเครือข่ายที่ตรวจจับได้จะเกิด `RuntimeError` พร้อมสาเหตุเดิม
-
-## บันทึก Snapshot และโหลดกลับ
-
-คำสั่งนี้ดึงข้อมูลใหม่ บันทึกข้อมูลดิบ แล้วโหลดกลับมาตรวจคุณภาพทันที
-
-```powershell
-.\.venv\Scripts\python.exe -m src.fetch_snapshot
-```
-
-โปรแกรมสร้างโฟลเดอร์ใน `data/raw/` จากเวลา UTC และไม่เขียนทับ Snapshot เดิม ถ้าข้อมูลใช้ได้จะแสดง `Ready to use` ถ้าไม่ผ่านจะแสดง `Do not use` พร้อมเหตุผล และเก็บไฟล์ดิบไว้ให้ตรวจย้อนหลัง
-
-การทดลองซ้ำให้ใส่ชื่อโฟลเดอร์เดิมแทน `<snapshot_id>` แล้วรันเฉพาะส่วนนี้โดยไม่ต้องเชื่อมต่ออินเทอร์เน็ต
-
-```python
-from pathlib import Path
-from src.data_io import load_snapshot
-
-prices, rates, metadata = load_snapshot(Path("data/raw/<snapshot_id>"))
-print(metadata["retrieved_at_utc"], len(prices), len(rates))
-```
-
-แต่ละ Snapshot มี CSV สองไฟล์และ `metadata.json` เก็บวันที่ตามตลาดท้องถิ่นโดยตัดเวลาออก เก็บอัตราผลตอบแทนในหน่วยเปอร์เซ็นต์ต่อปี และคงค่าว่างไว้ การโหลดจะตรวจ SHA-256 จำนวนแถว ชื่อคอลัมน์ และช่วงวันที่เทียบกับ Metadata ก่อนคืนข้อมูล การตรวจนี้อาศัยสำเนา Metadata ที่เชื่อถือได้
-
-Git ข้าม `data/raw/` ตาม .gitignore หากต้องการทำซ้ำบนเครื่องอื่นด้วยข้อมูลชุดเดิม ให้คัดลอกโฟลเดอร์ Snapshot ทั้งชุดไปด้วย การดาวน์โหลดใหม่อาจได้ข้อมูลที่ผู้ให้บริการแก้ไขย้อนหลัง
-
-## ตรวจคุณภาพข้อมูล
-
-หลังโหลด Snapshot แล้ว ส่งข้อมูลให้ `build_validation_report` โดยใช้ config เดียวกับการทดลอง
-
-```python
-from src.config import ExperimentConfig
-from src.data_validation import build_validation_report
-
-report = build_validation_report(prices, rates, ExperimentConfig())
-print(report["passed"], report["stock"]["latest"], report["rates"]["latest"])
-```
-
-รายงานใช้เฉพาะแถวที่ลงวันที่ไม่เกิน `valuation_date` หากวันนั้นไม่มีอัตราผลตอบแทน จะใช้ค่าล่าสุดก่อนหน้าและบอกว่ามาจากวันไหน ค่าที่ผิด เช่น ราคาติดลบ ทำให้เกิด `ValueError` ส่วนวันซื้อขายที่ขาดหรือเกินจะแสดงในรายงานและทำให้ `passed` เป็น `False`
-
-ฟังก์ชันนี้ไม่ได้ตัดตารางเดิม ขั้นคำนวณถัดไปต้องเรียก `select_as_of(prices, config.valuation_date)` ก่อนใช้ราคา
-
-## คำนวณค่าตั้งต้นสำหรับตั้งราคา
-
-`build_pricing_inputs` ตรวจข้อมูลแล้วคำนวณค่าที่ Black–Scholes และ Monte Carlo ใช้ร่วมกัน
-
-```python
-from src.config import ExperimentConfig
-from src.features import build_pricing_inputs
-
-inputs = build_pricing_inputs(prices, rates, ExperimentConfig())
-print(inputs)
-```
-
-- `spot` คือ `Close` ล่าสุด ณ วันประเมิน และ `strike` คือ `spot × strike_ratio`
-- `volatility` คือส่วนเบี่ยงเบนมาตรฐาน (หารด้วย n-1) ของ log return จาก `Adj Close` ตั้งแต่ `start_date` ถึงวันประเมิน คูณด้วย `sqrt(252)` ตาม `trading_days_per_year`
-- `rate` แปลง DGS3MO จากเปอร์เซ็นต์ที่ทบต้นปีละสองครั้งเป็นอัตราทบต้นต่อเนื่องด้วย `2 × ln(1 + y/2)`
-- `spot_date`, `rate_date` และ `return_count` บอกที่มาของตัวเลขสำหรับอ้างอิงในรายงาน
-
-ถ้าวันซื้อขายขาดหรือเกิน ฟังก์ชันจะหยุดด้วย `ValueError` และบอกวันที่ โดยไม่เติมราคาเอง
-
-## ราคา call จาก Black–Scholes
-
-`black_scholes_call` หาราคา European call เพื่อใช้เป็นค่าอ้างอิงของ Monte Carlo
-
-```python
-from src.black_scholes import black_scholes_call
-
-price = black_scholes_call(
-    spot=inputs.spot,
-    strike=inputs.strike,
-    rate=inputs.rate,
-    volatility=inputs.volatility,
-    maturity_years=inputs.maturity_years,
-    dividend_yield=inputs.dividend_yield,
-)
-```
-
-`rate`, `volatility` และ `dividend_yield` เป็นทศนิยมต่อปี ค่าว่างหรือค่าอนันต์ และ `spot`, `strike`, `volatility` หรือ `maturity_years` ที่ไม่เป็นบวก ทำให้เกิด `ValueError`
-
-## ราคา call จาก Monte Carlo
-
-`monte_carlo_call` สุ่มราคาหุ้นวันหมดอายุภายใต้ risk-neutral measure แล้วเฉลี่ย payoff ที่คิดลดแล้ว
-
-```python
-import numpy as np
-
-from src.monte_carlo import monte_carlo_call
-
-config = ExperimentConfig()
-estimate = monte_carlo_call(
-    spot=inputs.spot,
-    strike=inputs.strike,
-    rate=inputs.rate,
-    volatility=inputs.volatility,
-    maturity_years=inputs.maturity_years,
-    dividend_yield=inputs.dividend_yield,
-    n_paths=config.n_paths,
-    confidence_level=config.confidence_level,
-    rng=np.random.default_rng(config.seed),
-)
-```
-
-ผลลัพธ์มี `price`, `standard_error`, `ci_low` และ `ci_high` ผู้เรียกเป็นคนสร้างตัวสุ่ม จึงได้ผลเดิมเมื่อใช้ seed เดิม
-
-## รันการทดลองทั้งหมด
-
-คำสั่งนี้ใช้ Snapshot ในเครื่องและไม่ติดต่ออินเทอร์เน็ต
-
-```powershell
-.\.venv\Scripts\python.exe -m src.run_experiment data/raw/<snapshot_id>
-```
-
-ผลอยู่ใน `results/runs/<เวลา UTC>_<commit>/` โดยไม่เขียนทับรันเดิม
-
-| ไฟล์ | เนื้อหา |
+| ไฟล์ใน `src/` | หน้าที่ |
 | --- | --- |
-| `metadata.json` | config, seed, commit, เวอร์ชันแพ็กเกจ, SHA-256 ของข้อมูล, ค่าตั้งต้น และราคาหลัก |
-| `convergence_runs.csv` | ราคาและช่วงความเชื่อมั่นของทุกรอบ |
-| `convergence_summary.csv` | bias, SD, SE เฉลี่ย และ coverage ของแต่ละจำนวน path |
-| `hypothesis_tests.csv` | ผลทดสอบทุกข้อ |
-| `convergence.png` | กราฟสำหรับรายงาน |
+| `config.py` | เก็บค่าการทดลอง เช่น วันที่ จำนวนเส้นทาง และ seed |
+| `data_fetch.py` | ดึงราคาหุ้นจาก Yahoo Finance และดอกเบี้ยจาก FRED |
+| `data_io.py` | บันทึกและโหลดข้อมูล พร้อมตรวจว่าไฟล์ไม่ถูกแก้ |
+| `data_validation.py` | ตรวจคุณภาพข้อมูล และกันข้อมูลหลังวันประเมินราคา |
+| `fetch_snapshot.py` | ดึง บันทึก โหลด และตรวจข้อมูลในคำสั่งเดียว |
+| `features.py` | คำนวณ log return, σ และ r จากข้อมูล |
+| `black_scholes.py` | คำนวณราคาจากสูตร Black–Scholes |
+| `monte_carlo.py` | สุ่มราคาหุ้น ณ วันหมดอายุ แล้วคำนวณราคา Option กับช่วงความเชื่อมั่น |
+| `convergence.py` | คำนวณราคาซ้ำ 500 รอบที่จำนวนเส้นทางแต่ละระดับ |
+| `statistical_tests.py` | ทดสอบว่าราคาเฉลี่ยจาก Monte Carlo ต่างจาก Black–Scholes หรือไม่ |
+| `plots.py` | วาดกราฟการลู่เข้า |
+| `artifacts.py` | บันทึกผลพร้อมเวอร์ชันโค้ดและไลบรารี |
+| `run_experiment.py` | รันการทดลองทั้งหมดในคำสั่งเดียว |
 
-ถ้า `dirty` ใน `metadata.json` เป็น `true` แปลว่ามีโค้ดที่ยังไม่ได้ commit ตอนรัน จึงอ้างอิงจาก commit อย่างเดียวไม่ได้
+## ข้อจำกัด
 
-### Hypothesis
+- σ และ r คงที่ แต่ σ ที่ประมาณได้เปลี่ยนตามช่วงข้อมูล ตั้งแต่ 13.89% ถึง 18.78%
+- แบบจำลองไม่มีการกระโดดของราคา และสมมติว่า hedge ได้ต่อเนื่องโดยไม่มีต้นทุน
+- ยังไม่ได้เทียบกับราคา Option ในตลาด และทดสอบกับหุ้นตัวเดียว ณ วันเดียว
 
-ใช้ระดับนัยสำคัญ 5% และปรับ p-value ของ H1 กับ H2 แยกกันด้วยวิธี Holm เพราะแต่ละข้อทดสอบกับ path หลายขนาด
+## การใช้ AI
 
-- **H1 (หลัก)** ค่าเฉลี่ยของราคา Monte Carlo เท่ากับราคา Black–Scholes ใช้ z-test กับราคาที่ทำซ้ำ
-- **H2** ช่วงความเชื่อมั่น 95% ครอบราคา Black–Scholes 95% ของรอบ ใช้ exact binomial test
-- **H3** SD ของราคาลดตามรากที่สองของจำนวน path ความชันบนสเกล log-log จึงเป็น -0.5 ดูว่าช่วงความเชื่อมั่นของความชันครอบ -0.5 หรือไม่
+ใช้ Claude ช่วยอธิบายหลักการ เขียนและรีวิวโค้ดกับเทสต์ และร่างรายงาน <!-- ถ้าใช้ AI ตัวอื่นด้วย ให้เพิ่มชื่อตรงนี้ --> ฟังก์ชันใน `monte_carlo.py` เขียนเองก่อน แล้วให้ AI รีวิวและแก้
 
-การไม่ปฏิเสธสมมติฐานไม่ได้พิสูจน์ว่าสองวิธีเท่ากัน ให้ดูความกว้างของช่วงความเชื่อมั่นประกอบ
+ตัวอย่างการตรวจและแก้ไข
 
-## หน้าที่ของไฟล์
-
-| ไฟล์ | หน้าที่ |
-| --- | --- |
-| `src/config.py` | กำหนดและตรวจสอบค่าการทดลอง |
-| `src/data_fetch.py` | ติดต่อแหล่งข้อมูลภายนอก |
-| `src/data_io.py` | บันทึก CSV และ Metadata ตรวจความสมบูรณ์ และโหลด Snapshot จากเครื่อง |
-| `src/fetch_snapshot.py` | ดึง บันทึก และตรวจข้อมูลในคำสั่งเดียว |
-| `src/data_validation.py` | ตรวจรูปแบบและคุณภาพของข้อมูล กันข้อมูลหลังวันประเมินมูลค่า และสรุปเป็นรายงาน |
-| `src/features.py` | คำนวณ log return, σ รายปี และค่าตั้งต้นสำหรับตั้งราคา |
-| `src/black_scholes.py` | หาราคา European call ด้วยสูตร Black–Scholes |
-| `src/monte_carlo.py` | ประมาณราคา European call พร้อม standard error และช่วงความเชื่อมั่น |
-| `src/convergence.py` | ประมาณราคาซ้ำหลายรอบในแต่ละจำนวน path แล้วสรุป |
-| `src/statistical_tests.py` | ทดสอบ hypothesis ทั้งสามข้อและปรับ p-value ด้วยวิธี Holm |
-| `src/plots.py` | วาดกราฟ convergence |
-| `src/artifacts.py` | บันทึกผลแต่ละรันในโฟลเดอร์ใหม่พร้อมข้อมูลสำหรับทำซ้ำ |
-| `src/run_experiment.py` | รันการทดลองทั้งหมดจาก Snapshot |
-
-## วิธีทำงาน
-
-เลือกพฤติกรรมเดียวและตกลงผลที่คาดหวังก่อนเขียนโค้ด
-
-1. **Red** เขียนเทสต์แล้วรัน ตรวจว่าเทสต์ไม่ผ่านเพราะพฤติกรรมที่ต้องการยังขาดอยู่
-2. **Green** เขียนโค้ดให้น้อยที่สุดที่ทำให้เทสต์ผ่าน แล้วรันซ้ำ
-3. **Refactor** จัดโค้ดให้อ่านง่ายขึ้นโดยคงพฤติกรรมเดิม แล้วรันเทสต์ทั้งหมด
-
-ใช้ `feat:` เมื่อเพิ่มความสามารถ `fix:` เมื่อแก้บั๊ก `test:` เมื่อเพิ่มเฉพาะเทสต์ และ `chore:` สำหรับการตั้งค่า
+- `monte_carlo_call` ฉบับแรกคำนวณช่วงความเชื่อมั่นผิด รีวิวแล้วจึงแก้เป็นช่วงสองด้านรอบราคาเฉลี่ย
+- แผนของ AI ยังไม่บอกว่าจะทดสอบสมมติฐานอะไร จึงทักให้กำหนดก่อนรันผลที่ใช้ในรายงาน
+- ตรวจ Black–Scholes กับโจทย์มาตรฐาน (S₀ = K = 100, r = 5%, σ = 20%, T = 1) ได้ 10.4506 ตรงกับค่าอ้างอิง 10.45
