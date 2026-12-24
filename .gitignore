@@ -4,7 +4,8 @@ __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
 .env
-data/raw/
+data/raw/*
+!data/raw/20261222T173021269147Z/
 data/processed/
 results/runs/
 results/reports/

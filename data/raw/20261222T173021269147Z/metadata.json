@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "retrieved_at_utc": "2026-12-22T17:30:21.269147Z",
+  "ticker": "BRK-B",
+  "rate_series": "DGS3MO",
+  "start_date": "2024-01-01",
+  "end_date_exclusive": "2026-01-01",
+  "valuation_date": "2025-12-31",
+  "interval": "1d",
+  "stock": {
+    "source": "Yahoo Finance",
+    "filename": "BRK-B.csv",
+    "row_count": 502,
+    "columns": [
+      "Date",
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Adj Close",
+      "Volume",
+      "Dividends",
+      "Stock Splits"
+    ],
+    "sha256": "bf3dd51c56c0c3920e3725cf9527f77c5647928c9c628f1a623a31a6cf4dc8f0"
+  },
+  "rates": {
+    "source": "FRED",
+    "filename": "DGS3MO.csv",
+    "row_count": 523,
+    "columns": [
+      "observation_date",
+      "DGS3MO"
+    ],
+    "sha256": "a0f5f1bb5cde528b9888c29eb5053b13230cefa9a00fc4a89f77c98beb840170",
+    "unit": "percent per year"
+  }
+}
