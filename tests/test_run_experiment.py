@@ -57,7 +57,7 @@ def test_experiment_saves_everything_needed_to_repeat_it(snapshot, config, tmp_p
     }
     assert len(pd.read_csv(folder / "convergence_runs.csv")) == 40
     assert len(pd.read_csv(folder / "convergence_summary.csv")) == 2
-    assert len(pd.read_csv(folder / "hypothesis_tests.csv")) == 5
+    assert len(pd.read_csv(folder / "hypothesis_tests.csv")) == 2
     assert (folder / "convergence.png").read_bytes().startswith(b"\x89PNG")
 
     metadata = json.loads((folder / "metadata.json").read_text(encoding="utf-8"))

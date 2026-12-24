@@ -21,7 +21,7 @@ from src.data_io import load_snapshot
 from src.features import build_pricing_inputs
 from src.monte_carlo import monte_carlo_call
 from src.plots import plot_convergence
-from src.statistical_tests import ALPHA, build_hypothesis_table, compare_price
+from src.statistical_tests import ALPHA, build_bias_table, compare_price
 
 OPTION_FIELDS = (
     "spot", "strike", "rate", "volatility", "maturity_years", "dividend_yield"
@@ -58,7 +58,7 @@ def run_experiment(
         rng=np.random.default_rng(streams["convergence"]),
     )
     summary = summarize_convergence(runs, reference)
-    hypotheses = build_hypothesis_table(runs, summary, reference, config.confidence_level)
+    hypotheses = build_bias_table(runs, reference)
 
     timestamp = created_at.astimezone(timezone.utc).isoformat(timespec="seconds")
     metadata = {
