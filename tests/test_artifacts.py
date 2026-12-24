@@ -1,4 +1,5 @@
 import json
+import subprocess
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -59,13 +60,31 @@ def test_failed_save_leaves_nothing_behind(tmp_path):
     assert list(tmp_path.iterdir()) == []
 
 
-def test_environment_records_versions_and_git_state():
+def test_environment_records_versions():
     environment = artifacts.describe_environment()
 
     assert environment["packages"]["numpy"]
     assert environment["packages"]["scipy"]
     assert environment["python"].startswith("3.")
 
-    git = artifacts.describe_code(artifacts.REPOSITORY)
-    assert len(git["commit"]) == 40
-    assert type(git["dirty"]) is bool
+
+def test_code_records_the_commit_and_uncommitted_changes(tmp_path):
+    def git(*arguments):
+        identity = ("-c", "user.name=Test", "-c", "user.email=test@example.com")
+        subprocess.run(["git", *identity, *arguments], cwd=tmp_path, check=True)
+
+    git("init", "--quiet")
+    git("commit", "--quiet", "--allow-empty", "--message", "first")
+
+    clean = artifacts.describe_code(tmp_path)
+    (tmp_path / "new.txt").write_text("change")
+    changed = artifacts.describe_code(tmp_path)
+
+    assert len(clean["commit"]) == 40
+    assert clean["dirty"] is False
+    assert changed == {"commit": clean["commit"], "dirty": True}
+
+
+def test_code_without_git_history_is_recorded_as_unknown(tmp_path):
+    # A ZIP downloaded from GitHub has no .git folder, but must still run.
+    assert artifacts.describe_code(tmp_path) == {"commit": "unknown", "dirty": None}

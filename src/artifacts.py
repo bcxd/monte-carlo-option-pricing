@@ -23,8 +23,11 @@ def build_run_id(created_at: datetime, commit: str) -> str:
     return f"{created_at.astimezone(timezone.utc):%Y%m%dT%H%M%SZ}_{commit[:7]}"
 
 
-def describe_code(repository: Path) -> dict[str, str | bool]:
-    """Return the current commit and whether uncommitted changes were present."""
+def describe_code(repository: Path) -> dict[str, str | bool | None]:
+    """Return the commit and whether there were uncommitted changes, if Git is there."""
+
+    if not (repository / ".git").exists():
+        return {"commit": "unknown", "dirty": None}
 
     def git(*arguments: str) -> str:
         return subprocess.run(
