@@ -1,5 +1,7 @@
 # ตั้งราคา European call ของ BRK-B ด้วย Monte Carlo
 
+[![tests](https://github.com/bcxd/monte-carlo-option-pricing/actions/workflows/tests.yml/badge.svg)](https://github.com/bcxd/monte-carlo-option-pricing/actions/workflows/tests.yml)
+
 โปรเจกต์นี้ใช้ Monte Carlo ตั้งราคา European call อายุ 3 เดือนของหุ้น BRK-B แล้วเทียบกับสูตร Black–Scholes โดยใช้พารามิเตอร์ชุดเดียวกัน จากนั้นดูว่าราคาแม่นขึ้นอย่างไรเมื่อเพิ่มจำนวนเส้นทาง
 
 ## ผลลัพธ์
